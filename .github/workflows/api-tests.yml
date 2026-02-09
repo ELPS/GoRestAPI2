@@ -1,0 +1,49 @@
+name: Scheduled API Tests
+
+on:
+  schedule:
+    # Daily at 09:00 UTC
+    - cron: "0 9 * * *"
+  workflow_dispatch:
+
+jobs:
+  api-tests:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r requirements.txt
+          playwright install --with-deps
+
+      - name: Run Smoke + Perf tests
+        env:
+          GOREST_TOKEN: ${{ secrets.GOREST_TOKEN }}
+          BASE_URL: https://gorest.co.in/public/v2
+          VUS: 20
+          ITERATIONS: 5
+          MAX_IN_FLIGHT: 8
+          RETRIES: 2
+          MAX_ERROR_RATE: 0.05
+          P95_MS: 3000
+        run: |
+          mkdir -p reports
+          pytest -m "smoke or performance" \
+            --html=reports/report.html \
+            --self-contained-html
+
+      - name: Upload reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: api-test-reports
+          path: reports/
