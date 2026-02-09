@@ -5,6 +5,11 @@ on:
     # Daily at 09:00 UTC
     - cron: "0 9 * * *"
   workflow_dispatch:
+    inputs:
+      run_performance:
+        description: "Run performance tests too (may be blocked by GoREST on GitHub runners)"
+        required: false
+        default: "false"
 
 jobs:
   api-tests:
@@ -25,9 +30,19 @@ jobs:
           pip install -r requirements.txt
           playwright install --with-deps
 
-      - name: Run Smoke + Perf tests
+      - name: Run Smoke tests (always)
         env:
           GOREST_TOKEN: ${{ secrets.GOREST_TOKEN }}
+          BASE_URL: https://gorest.co.in/public/v2
+        run: |
+          mkdir -p reports
+          pytest -m smoke \
+            --html=reports/report_smoke.html \
+            --self-contained-html
+
+      - name: Run Performance tests (manual only)
+        if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_performance == 'true' }}
+        env:
           BASE_URL: https://gorest.co.in/public/v2
           VUS: 20
           ITERATIONS: 5
@@ -37,8 +52,8 @@ jobs:
           P95_MS: 3000
         run: |
           mkdir -p reports
-          pytest -m "smoke or performance" \
-            --html=reports/report.html \
+          pytest -m performance \
+            --html=reports/report_performance.html \
             --self-contained-html
 
       - name: Upload reports
