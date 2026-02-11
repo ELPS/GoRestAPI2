@@ -3,7 +3,7 @@ name: Scheduled API Tests
 on:
   schedule:
     # Daily at 09:00 UTC
-    - cron: "*/15 * * * *"
+    - cron: "0 9 * * *"
   workflow_dispatch:
     inputs:
       run_performance:
